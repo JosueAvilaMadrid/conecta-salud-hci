@@ -1,0 +1,442 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Conecta Salud — Prototipo Interactivo HCI</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <!-- BARRA SUPERIOR DE CAMBIO DE SEGMENTO (PARA EVALUACIÓN DEL PROFESOR) -->
+  <div class="segment-switcher" role="region" aria-label="Selector de segmento de usuario">
+    <div class="switcher-container">
+      <span class="switcher-label">Vista por segmento de usuario:</span>
+      <div class="switcher-buttons">
+        <button id="btn-seg-1" class="seg-btn active" onclick="switchSegment(1)">
+          1. Trabajador Activo
+        </button>
+        <button id="btn-seg-2" class="seg-btn" onclick="switchSegment(2)">
+          2. Administrador Familiar
+        </button>
+        <button id="btn-seg-3" class="seg-btn" onclick="switchSegment(3)">
+          3. Baja Autonomía / Accesible
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- NOTIFICACIÓN DE ESTADO DEL SISTEMA (FEEDBACK INMEDIATO) -->
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+  <!-- =====================================================================
+       SEGMENTO 1: TRABAJADORES ACTIVOS CON ALTA CARGA LABORAL Y MOVILIDAD
+       ===================================================================== -->
+  <main id="view-seg-1" class="app-view active">
+    <header class="app-header">
+      <div class="header-inner">
+        <div class="brand">
+          <span class="brand-icon">+</span>
+          <h1>CONECTA SALUD</h1>
+        </div>
+        <div class="header-actions">
+          <button id="btn-modo-ligero" class="badge-btn" onclick="toggleModoLigero()">
+            Modo ligero: OFF
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <div class="container">
+      <!-- Buscador y filtros rápidos (Clasificación múltiple) -->
+      <section class="card search-section">
+        <div class="search-bar">
+          <input
+            type="text"
+            id="search-sede"
+            placeholder="Buscar especialidad, sede o costo..."
+            oninput="filterSedes()"
+            aria-label="Buscar especialidad o sede"
+          />
+        </div>
+        <div class="filter-chips">
+          <button class="chip active" onclick="setChipFilter('all', this)">Todos</button>
+          <button class="chip" onclick="setChipFilter('hoy', this)">Disponible hoy</button>
+          <button class="chip" onclick="setChipFilter('cerca', this)">Cerca de mí</button>
+          <button class="chip" onclick="setChipFilter('barato', this)">Menor costo</button>
+        </div>
+      </section>
+
+      <div class="grid-2-col">
+        <!-- Sugerencia IA con explicación y control de 1 toque -->
+        <section class="card ia-card">
+          <div class="ia-badge">SUGERENCIA IA · CRITERIO VISIBLE</div>
+          <h2>Medicina General — Sede San Isidro</h2>
+          <p class="meta-text">Libre hoy 13:30 · A 10 min de tu oficina · S/ 65</p>
+          <p class="helper-text">
+            Sugerido porque coincide con tu horario libre de almuerzo y ruta habitual.
+          </p>
+          <div class="card-actions">
+            <button class="btn-accent" onclick="confirmarSugerenciaIA()">
+              Confirmar cita en 1 toque
+            </button>
+            <button class="btn-outline" onclick="showToast('Mostrando horarios alternativos para hoy...')">
+              Cambiar horario
+            </button>
+          </div>
+        </section>
+
+        <!-- Próxima cita activa y reprogramación rápida -->
+        <section class="card active-appointment-card">
+          <span class="status-pill status-confirmed">PRÓXIMA CITA CONFIRMADA</span>
+          <h2 id="proxima-cita-texto">Mañana 08:30 · Sede San Isidro</h2>
+          <p class="meta-text">Especialidad: Medicina Preventiva · Código #CS-408</p>
+          <div class="card-actions">
+            <button class="btn-secondary" onclick="toggleReprogramarSeg1()">
+              Reprogramar en 1 toque
+            </button>
+          </div>
+          <div id="reprogramar-opciones" class="quick-reschedule hidden">
+            <p class="small-label">Elige nuevo horario disponible:</p>
+            <div class="chip-row">
+              <button class="chip" onclick="aplicarReprogramacion('Mañana 18:00 · Sede San Isidro')">Mañana 18:00</button>
+              <button class="chip" onclick="aplicarReprogramacion('Jueves 08:00 · Sede Miraflores')">Jueves 08:00</button>
+              <button class="chip" onclick="aplicarReprogramacion('Viernes 13:15 · Sede Surco')">Viernes 13:15</button>
+            </div>
+          </div>
+        </section>
+      </div>
+
+      <!-- Comparador de sedes en tiempo real (Revelación) -->
+      <section class="section-block">
+        <h2 class="section-title">COMPARAR SEDES DISPONIBLES</h2>
+        <div id="lista-sedes" class="cards-grid">
+          <article class="card sede-card" data-tags="hoy cerca" data-search="miraflores medicina general">
+            <div class="sede-header">
+              <h3>Sede Miraflores</h3>
+              <span class="price-tag">S/ 60</span>
+            </div>
+            <p class="meta-text">Medicina General · 3 cupos hoy · ★ 4.8 (120 reseñas)</p>
+            <button class="btn-accent full-width" onclick="reservarSede('Sede Miraflores', 'Hoy 16:00', 'S/ 60')">
+              Reservar
+            </button>
+          </article>
+
+          <article class="card sede-card" data-tags="hoy barato" data-search="surco medicina general">
+            <div class="sede-header">
+              <h3>Sede Surco</h3>
+              <span class="price-tag">S/ 55</span>
+            </div>
+            <p class="meta-text">Medicina General · 1 cupo hoy · ★ 4.6 (95 reseñas)</p>
+            <button class="btn-accent full-width" onclick="reservarSede('Sede Surco', 'Hoy 17:30', 'S/ 55')">
+              Reservar
+            </button>
+          </article>
+
+          <article class="card sede-card" data-tags="cerca" data-search="san isidro cardiologia">
+            <div class="sede-header">
+              <h3>Sede San Isidro</h3>
+              <span class="price-tag">S/ 75</span>
+            </div>
+            <p class="meta-text">Cardiología · Mañana 09:00 · ★ 4.9 (210 reseñas)</p>
+            <button class="btn-accent full-width" onclick="reservarSede('Sede San Isidro', 'Mañana 09:00', 'S/ 75')">
+              Reservar
+            </button>
+          </article>
+        </div>
+      </section>
+    </div>
+
+    <nav class="bottom-nav" aria-label="Navegación rápida móvil">
+      <button class="nav-item active" onclick="showToast('Vista: Reservar rápido')">Reservar</button>
+      <button class="nav-item" onclick="showToast('Vista: Mis citas sincronizadas')">Mis citas</button>
+      <button class="nav-item" onclick="showToast('Vista: Mapa de sedes')">Sedes</button>
+    </nav>
+  </main>
+
+  <!-- =====================================================================
+       SEGMENTO 2: ADMINISTRADORES DE SALUD FAMILIAR
+       ===================================================================== -->
+  <main id="view-seg-2" class="app-view">
+    <header class="app-header">
+      <div class="header-inner">
+        <div class="brand">
+          <span class="brand-icon">+</span>
+          <h1>CONECTA SALUD</h1>
+        </div>
+        <nav class="desktop-nav">
+          <a href="#cal-fam" class="nav-link active">Calendario</a>
+          <a href="#band-fam" class="nav-link">Bandeja</a>
+          <a href="#cal-fam" class="nav-link" onclick="showToast('Mostrando sedes cercanas a tu hogar')">Sedes</a>
+        </nav>
+      </div>
+    </header>
+
+    <div class="container">
+      <!-- Selector multiperfil con avatares (Reconocer antes que recordar) -->
+      <section class="card profile-strip">
+        <div class="profile-strip-header">
+          <span class="small-label">PERFIL FAMILIAR ACTIVO:</span>
+        </div>
+        <div id="family-avatars" class="avatars-row">
+          <button class="avatar-btn active" onclick="selectFamilyMember('todos', this)">
+            <span class="avatar-circle">ALL</span>
+            <span>Todos (3)</span>
+          </button>
+          <button class="avatar-btn" onclick="selectFamilyMember('Ana', this)">
+            <span class="avatar-circle">A</span>
+            <span>Yo - Ana</span>
+          </button>
+          <button class="avatar-btn" onclick="selectFamilyMember('Rosa', this)">
+            <span class="avatar-circle">R</span>
+            <span>Mamá - Rosa</span>
+          </button>
+          <button class="avatar-btn" onclick="selectFamilyMember('Leo', this)">
+            <span class="avatar-circle">L</span>
+            <span>Hijo - Leo</span>
+          </button>
+          <button class="avatar-btn add-btn" onclick="toggleFormFamiliar()">
+            <span class="avatar-circle">+</span>
+            <span>Agregar</span>
+          </button>
+        </div>
+
+        <!-- Formulario rápido para agregar familiar -->
+        <div id="form-nuevo-familiar" class="inline-form hidden">
+          <input type="text" id="nuevo-nombre" placeholder="Nombre (ej. Papá - Carlos)" />
+          <button class="btn-secondary" onclick="agregarFamiliar()">Guardar perfil</button>
+        </div>
+      </section>
+
+      <!-- Dos columnas en Web, una columna apilada en Móvil -->
+      <div class="grid-2-col">
+        <!-- Columna izquierda: Calendario Familiar Consolidado -->
+        <section id="cal-fam" class="section-block">
+          <div class="section-header-row">
+            <h2 class="section-title">CALENDARIO FAMILIAR</h2>
+            <select id="select-filtro-fam" class="compact-select" onchange="filtrarDesdeSelect(this.value)">
+              <option value="todos">Todos los perfiles</option>
+              <option value="Ana">Yo - Ana</option>
+              <option value="Rosa">Mamá - Rosa</option>
+              <option value="Leo">Hijo - Leo</option>
+            </select>
+          </div>
+
+          <div id="lista-citas-familia" class="stack-list">
+            <article class="card cita-fam-card" data-member="Rosa">
+              <div class="card-top-row">
+                <strong>Hoy 16:00 · Mamá - Rosa</strong>
+                <span class="status-pill status-confirmed">Confirmada</span>
+              </div>
+              <p class="meta-text">Cardiología · Sede Norte</p>
+              <div class="card-actions">
+                <button class="btn-accent" onclick="reprogramarCitaFam(this)">Reprogramar</button>
+              </div>
+            </article>
+
+            <article class="card cita-fam-card" data-member="Leo">
+              <div class="card-top-row">
+                <strong>Jueves 10:00 · Hijo - Leo</strong>
+                <span class="status-pill status-pending">Pendiente</span>
+              </div>
+              <p class="meta-text">Chequeo preventivo · Sede Sur</p>
+              <div class="card-actions">
+                <button class="btn-secondary" onclick="confirmarCitaFam(this)">Confirmar asistencia</button>
+              </div>
+            </article>
+          </div>
+        </section>
+
+        <!-- Columna derecha: Bandeja Unificada con IA Organizadora -->
+        <section id="band-fam" class="section-block">
+          <h2 class="section-title">BANDEJA DE INDICACIONES</h2>
+
+          <div class="stack-list">
+            <!-- Tarjeta IA Organizadora con vista previa editable -->
+            <article class="card ia-card bandeja-card" data-member="Rosa">
+              <div class="ia-badge">IA ORGANIZADORA · VISTA PREVIA EDITABLE</div>
+              <div id="ia-vista-lectura">
+                <h3 id="ia-titulo-doc">Receta y Ayuno 8h — Mamá Rosa</h3>
+                <p id="ia-detalle-doc" class="meta-text">
+                  Detectado de Sede Norte: Tomar muestra de sangre en ayunas antes de las 09:00.
+                </p>
+              </div>
+
+              <div id="ia-vista-edicion" class="hidden">
+                <label class="small-label">Asignar a familiar:</label>
+                <select id="ia-edit-familiar" class="compact-select full-width">
+                  <option value="Rosa">Mamá - Rosa</option>
+                  <option value="Ana">Yo - Ana</option>
+                  <option value="Leo">Hijo - Leo</option>
+                </select>
+                <label class="small-label">Indicación detectada:</label>
+                <input type="text" id="ia-edit-texto" value="Receta y Ayuno 8h" />
+              </div>
+
+              <div class="card-actions">
+                <button class="btn-accent" onclick="guardarIAEnCalendario()">Guardar en agenda</button>
+                <button class="btn-outline" onclick="toggleEditarIA()">Editar</button>
+              </div>
+            </article>
+
+            <article class="card bandeja-card" data-member="Leo">
+              <div class="card-top-row">
+                <h3>Indicaciones Laboratorio — Hijo Leo</h3>
+                <span class="badge-neutral">Sede Sur</span>
+              </div>
+              <p class="meta-text">Documento recibido · Listo para descargar o compartir.</p>
+              <div class="card-actions">
+                <button class="btn-secondary" onclick="showToast('Abriendo PDF de indicaciones de Hijo Leo...')">
+                  Ver PDF
+                </button>
+                <button class="btn-outline" onclick="showToast('Enlace seguro copiado para compartir con familia')">
+                  Compartir
+                </button>
+              </div>
+            </article>
+          </div>
+        </section>
+      </div>
+    </div>
+  </main>
+
+  <!-- =====================================================================
+       SEGMENTO 3: USUARIOS CON BAJA AUTONOMÍA DIGITAL O DIFICULTAD VISUAL
+       ===================================================================== -->
+  <main id="view-seg-3" class="app-view accessible-view">
+    <header class="app-header">
+      <div class="header-inner">
+        <div class="brand">
+          <span class="brand-icon">+</span>
+          <h1>CONECTA SALUD</h1>
+        </div>
+        <div class="a11y-controls">
+          <button class="a11y-btn" onclick="changeFontSize(-0.1)" aria-label="Reducir tamaño de letra">A-</button>
+          <button class="a11y-btn" onclick="changeFontSize(0.1)" aria-label="Aumentar tamaño de letra">A+</button>
+        </div>
+      </div>
+    </header>
+
+    <div class="container narrow-container">
+      <!-- Lectura en voz alta -->
+      <button class="btn-voice-read full-width" onclick="leerPantallaVozAlta()">
+        🔊 Escuchar esta pantalla en voz alta
+      </button>
+
+      <!-- Barra de progreso paso a paso (Visibilidad del estado) -->
+      <div class="stepper-box">
+        <div class="stepper-labels">
+          <strong id="step-indicator-text">PASO 1 DE 3</strong>
+          <span>Flujo guiado sencillo</span>
+        </div>
+        <div class="progress-track">
+          <div id="progress-fill" class="progress-fill" style="width: 33.3%;"></div>
+        </div>
+      </div>
+
+      <!-- PASO 1 -->
+      <section id="step-1" class="step-panel">
+        <h2 class="accessible-title">¿Qué deseas hacer hoy?</h2>
+        <p class="accessible-subtitle">Toca una de las tres opciones grandes:</p>
+
+        <div class="big-options-list">
+          <button class="big-option-card" onclick="selectGuidedOption('Pedir una consulta médica')">
+            <span class="option-icon">🩺</span>
+            <div class="option-text">
+              <strong>1. Pedir una consulta médica</strong>
+              <span>Te guiamos paso a paso sin apuro</span>
+            </div>
+          </button>
+
+          <button class="big-option-card" onclick="selectGuidedOption('Buscar programas de bienestar')">
+            <span class="option-icon">🌿</span>
+            <div class="option-text">
+              <strong>2. Buscar programas de bienestar</strong>
+              <span>Filtra según tu presupuesto y horario</span>
+            </div>
+          </button>
+
+          <button class="big-option-card" onclick="selectGuidedOption('Ver o cambiar mis citas')">
+            <span class="option-icon">📅</span>
+            <div class="option-text">
+              <strong>3. Ver o cambiar mis citas</strong>
+              <span>Revisa fecha, hora y cómo llegar</span>
+            </div>
+          </button>
+        </div>
+      </section>
+
+      <!-- PASO 2 -->
+      <section id="step-2" class="step-panel hidden">
+        <h2 class="accessible-title">Elige tu horario y presupuesto</h2>
+        <p id="selected-goal-banner" class="selected-banner">Opción elegida: Pedir una consulta médica</p>
+
+        <div class="big-options-list">
+          <button class="big-option-card" onclick="selectScheduleOption('Mañana por la mañana (09:00) · Tarifa social S/ 45')">
+            <span class="option-icon">☀️</span>
+            <div class="option-text">
+              <strong>Por la mañana (09:00 a. m.)</strong>
+              <span>Tarifa económica: S/ 45 · Sede cercana</span>
+            </div>
+          </button>
+
+          <button class="big-option-card" onclick="selectScheduleOption('Mañana por la tarde (16:00) · Tarifa social S/ 45')">
+            <span class="option-icon">🌤️</span>
+            <div class="option-text">
+              <strong>Por la tarde (04:00 p. m.)</strong>
+              <span>Tarifa económica: S/ 45 · Sede cercana</span>
+            </div>
+          </button>
+        </div>
+      </section>
+
+      <!-- PASO 3 -->
+      <section id="step-3" class="step-panel hidden">
+        <h2 class="accessible-title">Confirma tu solicitud</h2>
+        <div class="card summary-accessible-card">
+          <p><strong>Trámite:</strong> <span id="resumen-tramite">Consulta médica</span></p>
+          <p><strong>Horario y costo:</strong> <span id="resumen-horario">Mañana 09:00 · S/ 45</span></p>
+          <p><strong>Paciente:</strong> Titular registrado</p>
+        </div>
+        <button class="btn-accent full-width big-cta" onclick="finalizarTramiteAccesible()">
+          ✓ Confirmar y finalizar ahora
+        </button>
+      </section>
+
+      <!-- Transparencia de datos -->
+      <div class="privacy-box">
+        🔒 Solo pediremos datos necesarios para tu cita. Nunca compartimos tu información.
+      </div>
+
+      <!-- Asistente conversacional por voz (Interfaz emergente con control del usuario) -->
+      <section class="card voice-assistant-box">
+        <div class="voice-row">
+          <button class="btn-accent big-voice-btn" onclick="activarAsistenteVoz()">
+            🎤 Hablar ahora
+          </button>
+          <div class="voice-feedback">
+            <p id="voice-transcript" class="transcript-text">
+              Pulsa "Hablar ahora" y di lo que necesitas en tus propias palabras.
+            </p>
+            <div id="voice-confirm-controls" class="voice-confirm-row hidden">
+              <button class="btn-secondary" onclick="confirmarOrdenVoz()">✓ Sí, continuar</button>
+              <button class="btn-outline" onclick="corregirOrdenVoz()">✎ Corregir</button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Navegación inferior consistente -->
+      <div class="accessible-footer-nav">
+        <button id="btn-volver-paso" class="btn-outline large-nav-btn" onclick="volverPasoAnterior()">
+          ← Volver atrás
+        </button>
+        <button class="btn-secondary large-nav-btn" onclick="showToast('Conectando con un asesor telefónico de ayuda...')">
+          ☎ Ayuda
+        </button>
+      </div>
+    </div>
+  </main>
+
+  <script src="script.js"></script>
+</body>
+</html>
